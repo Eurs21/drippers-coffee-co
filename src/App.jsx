@@ -1456,17 +1456,14 @@ export default function App() {
           onClick={() => navigateTo('home')}
           className="flex items-center gap-3 text-left group"
         >
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#3B241C] text-[#F5EFE6] flex items-center justify-center shadow-md group-hover:bg-[#6F4E37] transition">
-            <Coffee className="w-5 h-5 sm:w-6 sm:h-6" />
-          </div>
-          <div>
-            <span className="font-serif text-lg sm:text-xl font-bold text-[#3B241C] block leading-none">
-              {settings.storeName}
-            </span>
-            <span className="text-[11px] uppercase tracking-widest text-[#6F4E37] font-medium">
-              Nasugbu, Batangas
-            </span>
-          </div>
+          <img
+            src="drippers_logo2.png"
+            alt={settings.storeName}
+            className="h-11 sm:h-12 w-auto object-contain"
+          />
+          <span className="hidden sm:inline-block text-[11px] uppercase tracking-widest text-[#6F4E37] font-medium border-l border-[#D8C3A5] pl-3">
+            Nasugbu, Batangas
+          </span>
         </button>
 
         {/* Desktop Nav Links */}
