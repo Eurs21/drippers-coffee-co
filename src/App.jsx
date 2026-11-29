@@ -1366,9 +1366,15 @@ export default function App() {
   };
 
   const handleSaveStoreSettings = async () => {
-    showToast('Store settings saved and published!');
-    if (supabase) {
-      const { error } = await supabase.from('store_settings').upsert([
+  if (!supabase) {
+    showToast('Saved locally (Supabase not connected).', 'info');
+    return;
+  }
+
+  const { error } = await supabase
+    .from('store_settings')
+    .upsert(
+      [
         {
           id: 1,
           store_name: settings.storeName,
@@ -1385,12 +1391,18 @@ export default function App() {
           gcash_number: settings.gcashNumber,
           gcash_instructions: settings.gcashInstructions,
         },
-      ]);
-      if (error) {
-        console.warn('store_settings sync note:', error.message);
-      }
-    }
-  };
+      ],
+      { onConflict: 'id' }
+    );
+
+  if (error) {
+    console.warn('store_settings sync note:', error.message);
+    showToast(`GCash sync failed: ${error.message}`, 'error');
+    return;
+  }
+
+  showToast('Store settings saved and published!');
+};
 
   const handleResetDemoData = () => {
     setProducts(DEFAULT_PRODUCTS);
