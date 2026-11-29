@@ -4124,7 +4124,6 @@ export default function App() {
         </div>
         <div className="border-t border-white/10 py-4 px-4 text-center text-xs text-[#F5EFE6]/60">
           © {new Date().getFullYear()} {settings.storeName} • Nasugbu, Batangas, Philippines.
-          Sample menu items & contact placeholders pending owner verification.
         </div>
       </footer>
 
