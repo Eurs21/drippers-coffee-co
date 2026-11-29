@@ -1116,6 +1116,7 @@ export default function App() {
       fees: newOrder.fee,
       total: newOrder.total,
       special_instructions: newOrder.specialInstructions || null,
+      gcash_ref_number: newOrder.gcashRefNumber || null,
     };
 
     if (!supabase) {
