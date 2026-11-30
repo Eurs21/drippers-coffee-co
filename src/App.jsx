@@ -23,12 +23,10 @@ const STORAGE_KEYS = {
 };
 
 const DEFAULT_CATEGORIES = [
-  'Espresso-Based Coffee',
-  'Signature Coffee',
-  'Iced Coffee',
-  'Non-Coffee Beverages',
-  'Specialty Drinks',
-  'Add-ons & Extras',
+  'Espresso',
+  'Coffee Craft',
+  'Non-Coffee',
+  'Add Ons',
 ];
 
 const CUSTOMIZATION_CATALOG = {
