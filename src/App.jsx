@@ -679,12 +679,22 @@ function CustomizationModal({ product, existingCartItem, onClose, onSave }) {
                           <span className="text-sm font-medium">{opt.name}</span>
                         </div>
                         <span
-                          className={`text-xs font-semibold ${
-                            isSelected ? 'text-[#D8C3A5]' : 'text-[#6F4E37]'
-                          }`}
-                        >
-                          {opt.price > 0 ? `+₱${opt.price}` : 'Free'}
-                        </span>
+  className={`text-xs font-semibold ${
+    isSelected ? 'text-[#D8C3A5]' : 'text-[#6F4E37]'
+  }`}
+>
+  {(() => {
+    if (group.id === 'temperature' && (item?.hotPrice != null || item?.icedPrice != null)) {
+      const tempPrice = getUnitPrice(item, opt.name);
+      const basePrice = Number(item?.price) || 0;
+      const diff = tempPrice - basePrice;
+      if (diff > 0) return `+₱${diff}`;
+      if (diff < 0) return `-₱${Math.abs(diff)}`;
+      return `₱${tempPrice}`;
+    }
+    return opt.price > 0 ? `+₱${opt.price}` : 'Free';
+  })()}
+</span>
                       </button>
                     );
                   })}
@@ -836,6 +846,18 @@ export default function App() {
             category: m.category || 'Signature Coffee',
             description: m.description || '',
             price: Number(m.base_price ?? m.price) || 0,
+            hotPrice:
+              m.hot_price != null && m.hot_price !== ''
+                ? Number(m.hot_price)
+                : m.customizations?.hotPrice != null
+                ? Number(m.customizations.hotPrice)
+                : null,
+            icedPrice:
+              m.iced_price != null && m.iced_price !== ''
+                ? Number(m.iced_price)
+                : m.customizations?.icedPrice != null
+                ? Number(m.customizations.icedPrice)
+                : null,
             image: m.image_url || m.image || FALLBACK_COFFEE_IMG,
             available: (m.is_available ?? m.available) !== false,
             bestseller: Boolean(m.is_bestseller ?? m.bestseller),
@@ -1315,6 +1337,14 @@ export default function App() {
     category: productData.category,
     description: productData.description || '',
     base_price: Number(productData.price) || 0,
+    hot_price:
+      productData.hotPrice !== '' && productData.hotPrice != null
+        ? Number(productData.hotPrice)
+        : null,
+    iced_price:
+      productData.icedPrice !== '' && productData.icedPrice != null
+        ? Number(productData.icedPrice)
+        : null,
     image_url: productData.image || '',
     is_available: Boolean(productData.available),
     is_bestseller: Boolean(productData.bestseller),
@@ -1339,6 +1369,8 @@ export default function App() {
               ...p,
               id: savedRow.id,
               price: Number(savedRow.base_price) || 0,
+              hotPrice: savedRow.hot_price != null ? Number(savedRow.hot_price) : null,
+              icedPrice: savedRow.iced_price != null ? Number(savedRow.iced_price) : null,
               image: savedRow.image_url || FALLBACK_COFFEE_IMG,
               available: savedRow.is_available !== false,
               bestseller: Boolean(savedRow.is_bestseller),
