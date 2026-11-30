@@ -678,15 +678,26 @@ function CustomizationModal({ product, existingCartItem, onClose, onSave }) {
                           </div>
                           <span className="text-sm font-medium">{opt.name}</span>
                         </div>
-                        <span
+                       <span
   className={`text-xs font-semibold ${
     isSelected ? 'text-[#D8C3A5]' : 'text-[#6F4E37]'
   }`}
 >
   {(() => {
-    if (group.id === 'temperature' && (item?.hotPrice != null || item?.icedPrice != null)) {
-      const tempPrice = getUnitPrice(item, opt.name);
-      const basePrice = Number(item?.price) || 0;
+    const prodObj =
+      typeof product !== 'undefined' && product
+        ? product
+        : typeof modalProduct !== 'undefined' && modalProduct
+        ? modalProduct
+        : null;
+
+    if (
+      group.id === 'temperature' &&
+      prodObj &&
+      (prodObj.hotPrice != null || prodObj.icedPrice != null)
+    ) {
+      const tempPrice = getUnitPrice(prodObj, opt.name);
+      const basePrice = Number(prodObj.price) || 0;
       const diff = tempPrice - basePrice;
       if (diff > 0) return `+₱${diff}`;
       if (diff < 0) return `-₱${Math.abs(diff)}`;
