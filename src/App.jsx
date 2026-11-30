@@ -414,6 +414,17 @@ function formatPHMobile(raw) {
   return raw.trim();
 }
 
+const getUnitPrice = (item, selectedTemp) => {
+  const base = Number(item.price) || 0;
+  if (selectedTemp === 'Hot' && item.hotPrice != null && item.hotPrice !== '') {
+    return Number(item.hotPrice);
+  }
+  if (selectedTemp === 'Iced' && item.icedPrice != null && item.icedPrice !== '') {
+    return Number(item.icedPrice);
+  }
+  return base;
+};
+
 // Server-style recalculation of item unit price from catalog
 function calculateItemUnitPrice(product, selections) {
   let total = Number(product.price) || 0;
@@ -3853,6 +3864,48 @@ export default function App() {
                   );
                 })}
               </div>
+              {(prod.enabledCustomizations || []).includes('temperature') && (
+  <div className="grid grid-cols-2 gap-3 pt-2">
+    <div>
+      <label className="block text-xs font-bold uppercase text-[#6F4E37] mb-1">
+        Hot Price (₱)
+      </label>
+      <input
+        type="number"
+        min="0"
+        step="1"
+        placeholder={String(prod.price || 0)}
+        value={prod.hotPrice ?? ''}
+        onChange={(e) =>
+          setEditingProductModal({
+            ...prod,
+            hotPrice: e.target.value === '' ? null : Number(e.target.value),
+          })
+        }
+        className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8C3A5] bg-white"
+      />
+    </div>
+    <div>
+      <label className="block text-xs font-bold uppercase text-[#6F4E37] mb-1">
+        Iced Price (₱)
+      </label>
+      <input
+        type="number"
+        min="0"
+        step="1"
+        placeholder={String(prod.price || 0)}
+        value={prod.icedPrice ?? ''}
+        onChange={(e) =>
+          setEditingProductModal({
+            ...prod,
+            icedPrice: e.target.value === '' ? null : Number(e.target.value),
+          })
+        }
+        className="w-full px-3.5 py-2.5 rounded-xl border border-[#D8C3A5] bg-white"
+      />
+    </div>
+  </div>
+)}
             </div>
           </div>
 
