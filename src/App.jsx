@@ -426,14 +426,15 @@ const getUnitPrice = (item, selectedTemp) => {
 };
 
 // Server-style recalculation of item unit price from catalog
-function calculateItemUnitPrice(product, selections) {
+function calculateItemUnitPrice(product, selections, addOnsList = DEFAULT_GLOBAL_ADDONS) {
   let total = Number(product.price) || 0;
   if (!selections) return total;
 
   const tempGroup = CUSTOMIZATION_CATALOG.temperature;
   const selectedTempId = selections.temperature;
   const selectedTempOpt = tempGroup?.options?.find((o) => o.id === selectedTempId);
-  const selectedTempLabel = selectedTempOpt?.name || selectedTempOpt?.label || selectedTempId || null;
+  const selectedTempLabel =
+    selectedTempOpt?.name || selectedTempOpt?.label || selectedTempId || null;
 
   const hasTempPricing =
     product.hotPrice != null ||
@@ -446,23 +447,30 @@ function calculateItemUnitPrice(product, selections) {
   }
 
   (product.enabledCustomizations || []).forEach((groupId) => {
-    const group = CUSTOMIZATION_CATALOG[groupId];
-    if (!group) return;
-    if (group.type === 'single') {
+    const baseGroup = CUSTOMIZATION_CATALOG[groupId];
+    if (!baseGroup) return;
+
+    const optionsList =
+      groupId === 'addons' || groupId === 'extraAddons'
+        ? addOnsList
+        : baseGroup.options || [];
+
+    if (baseGroup.type === 'single') {
       if (groupId === 'temperature' && hasTempPricing && selectedTempOpt) {
         return;
       }
       const selectedOptId = selections[groupId];
-      const opt = group.options.find((o) => o.id === selectedOptId);
+      const opt = optionsList.find((o) => o.id === selectedOptId);
       if (opt) total += Number(opt.price) || 0;
-    } else if (group.type === 'multiple') {
+    } else if (baseGroup.type === 'multiple') {
       const selectedIds = Array.isArray(selections[groupId]) ? selections[groupId] : [];
       selectedIds.forEach((optId) => {
-        const opt = group.options.find((o) => o.id === optId);
+        const opt = optionsList.find((o) => o.id === optId);
         if (opt) total += Number(opt.price) || 0;
       });
     }
   });
+
   return total;
 }
 
@@ -545,7 +553,13 @@ function StatusBadge({ status }) {
 // 3. PRODUCT CUSTOMIZATION MODAL
 // ============================================================================
 
-function CustomizationModal({ product, existingCartItem, onClose, onSave }) {
+function CustomizationModal({
+  product,
+  existingCartItem,
+  onClose,
+  onSave,
+  globalAddOns = DEFAULT_GLOBAL_ADDONS,
+}) {
   const [selections, setSelections] = useState(() => {
     if (existingCartItem?.rawSelections) {
       return existingCartItem.rawSelections;
@@ -554,8 +568,12 @@ function CustomizationModal({ product, existingCartItem, onClose, onSave }) {
     (product.enabledCustomizations || []).forEach((groupId) => {
       const group = CUSTOMIZATION_CATALOG[groupId];
       if (!group) return;
-      if (group.type === 'single' && group.options.length > 0) {
-        defaults[groupId] = group.options[0].id;
+      const optionsList =
+        groupId === 'addons' || groupId === 'extraAddons'
+          ? globalAddOns
+          : group.options || [];
+      if (group.type === 'single' && optionsList.length > 0) {
+        defaults[groupId] = optionsList[0].id;
       } else if (group.type === 'multiple') {
         defaults[groupId] = [];
       }
@@ -566,8 +584,8 @@ function CustomizationModal({ product, existingCartItem, onClose, onSave }) {
   const [quantity, setQuantity] = useState(existingCartItem?.quantity || 1);
 
   const unitPrice = useMemo(
-    () => calculateItemUnitPrice(product, selections),
-    [product, selections]
+    () => calculateItemUnitPrice(product, selections, globalAddOns),
+    [product, selections, globalAddOns]
   );
 
   const handleSingleSelect = (groupId, optId) => {
@@ -586,7 +604,11 @@ function CustomizationModal({ product, existingCartItem, onClose, onSave }) {
   };
 
   const handleConfirm = () => {
-    const humanCustomizations = buildHumanCustomizations(product, selections);
+    const humanCustomizations = buildHumanCustomizations(
+      product,
+      selections,
+      globalAddOns
+    );
     onSave({
       cartItemId:
         existingCartItem?.cartItemId ||
@@ -649,118 +671,128 @@ function CustomizationModal({ product, existingCartItem, onClose, onSave }) {
               This item is freshly prepared as-is with no extra customization options required.
             </div>
           ) : (
-            enabledGroups.map((group) => (
-              <div key={group.id} className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-semibold text-[#3B241C] text-sm uppercase tracking-wider">
-                    {group.label}
-                  </h4>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#F5EFE6] text-[#6F4E37] font-medium">
-                    {group.required ? 'Required' : 'Optional'}
-                  </span>
-                </div>
+            enabledGroups.map((group) => {
+              const groupOptions =
+                group.id === 'addons' || group.id === 'extraAddons'
+                  ? globalAddOns
+                  : group.options || [];
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {group.options.map((opt) => {
-                    const isSelected =
-                      group.type === 'single'
-                        ? selections[group.id] === opt.id
-                        : (selections[group.id] || []).includes(opt.id);
+              return (
+                <div key={group.id} className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-semibold text-[#3B241C] text-sm uppercase tracking-wider">
+                      {group.label}
+                    </h4>
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#F5EFE6] text-[#6F4E37] font-medium">
+                      {group.required ? 'Required' : 'Optional'}
+                    </span>
+                  </div>
 
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() =>
-                          group.type === 'single'
-                            ? handleSingleSelect(group.id, opt.id)
-                            : handleMultiToggle(group.id, opt.id)
-                        }
-                        className={`flex items-center justify-between p-3.5 rounded-2xl border text-left transition ${
-                          isSelected
-                            ? 'bg-[#3B241C] text-[#FFFCF7] border-[#3B241C] shadow-sm'
-                            : 'bg-white text-[#3B241C] border-[#D8C3A5] hover:border-[#6F4E37]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <div
-                            className={`w-4 h-4 rounded-${
-                              group.type === 'single' ? 'full' : 'md'
-                            } border flex items-center justify-center ${
-                              isSelected
-                                ? 'border-[#D8C3A5] bg-[#6F4E37]'
-                                : 'border-[#6F4E37]/50'
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {groupOptions.map((opt) => {
+                      const isSelected =
+                        group.type === 'single'
+                          ? selections[group.id] === opt.id
+                          : (selections[group.id] || []).includes(opt.id);
+
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            group.type === 'single'
+                              ? handleSingleSelect(group.id, opt.id)
+                              : handleMultiToggle(group.id, opt.id)
+                          }
+                          className={`flex items-center justify-between p-3.5 rounded-2xl border text-left transition ${
+                            isSelected
+                              ? 'bg-[#3B241C] text-[#FFFCF7] border-[#3B241C] shadow-sm'
+                              : 'bg-white text-[#3B241C] border-[#D8C3A5] hover:border-[#6F4E37]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <div
+                              className={`w-4 h-4 rounded-${
+                                group.type === 'single' ? 'full' : 'md'
+                              } border flex items-center justify-center ${
+                                isSelected
+                                  ? 'border-[#D8C3A5] bg-[#6F4E37]'
+                                  : 'border-[#6F4E37]/50'
+                              }`}
+                            >
+                              {isSelected && <Check className="w-3 h-3 text-white" />}
+                            </div>
+                            <span className="text-sm font-medium">{opt.name}</span>
+                          </div>
+                          <span
+                            className={`text-xs font-semibold ${
+                              isSelected ? 'text-[#D8C3A5]' : 'text-[#6F4E37]'
                             }`}
                           >
-                            {isSelected && <Check className="w-3 h-3 text-white" />}
-                          </div>
-                          <span className="text-sm font-medium">{opt.name}</span>
-                        </div>
-                       <span
-  className={`text-xs font-semibold ${
-    isSelected ? 'text-[#D8C3A5]' : 'text-[#6F4E37]'
-  }`}>
-  {(() => {
-    const prodObj =
-      typeof product !== 'undefined' && product
-        ? product
-        : typeof modalProduct !== 'undefined' && modalProduct
-        ? modalProduct
-        : null;
+                            {(() => {
+                              const prodObj =
+                                typeof product !== 'undefined' && product
+                                  ? product
+                                  : typeof modalProduct !== 'undefined' && modalProduct
+                                  ? modalProduct
+                                  : null;
 
-    if (
-      group.id === 'temperature' &&
-      prodObj &&
-      (prodObj.hotPrice != null || prodObj.icedPrice != null)
-    ) {
-      const tempPrice = getUnitPrice(prodObj, opt.name);
-      const basePrice = Number(prodObj.price) || 0;
-      const diff = tempPrice - basePrice;
-      if (diff > 0) return `+₱${diff}`;
-      if (diff < 0) return `-₱${Math.abs(diff)}`;
-      return `₱${tempPrice}`;
-    }
-    return opt.price > 0 ? `+₱${opt.price}` : 'Free';
-  })()}
-</span>
-                      </button>
-                    );
-                  })}
+                              if (
+                                group.id === 'temperature' &&
+                                prodObj &&
+                                (prodObj.hotPrice != null || prodObj.icedPrice != null)
+                              ) {
+                                const tempPrice = getUnitPrice(prodObj, opt.name);
+                                const basePrice = Number(prodObj.price) || 0;
+                                const diff = tempPrice - basePrice;
+                                if (diff > 0) return `+₱${diff}`;
+                                if (diff < 0) return `-₱${Math.abs(diff)}`;
+                                return `₱${tempPrice}`;
+                              }
+                              return Number(opt.price) > 0
+                                ? `+₱${Number(opt.price)}`
+                                : 'Free';
+                            })()}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 
         {/* Sticky Footer */}
-        <div className="p-4 sm:p-6 bg-[#F5EFE6] border-t border-[#D8C3A5] flex flex-col sm:flex-row items-center gap-4 shrink-0">
-          <div className="flex items-center justify-between w-full sm:w-auto bg-white rounded-2xl border border-[#D8C3A5] px-3 py-2">
+        <div className="p-4 sm:px-6 bg-white border-t border-[#D8C3A5]/60 flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-3 bg-[#F5EFE6] px-3 py-2 rounded-2xl border border-[#D8C3A5]">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#3B241C] hover:bg-[#F5EFE6]"
+              className="w-7 h-7 rounded-lg bg-white text-[#3B241C] font-bold flex items-center justify-center border border-[#D8C3A5]"
             >
-              <Minus className="w-4 h-4" />
+              -
             </button>
-            <span className="w-10 text-center font-bold text-[#3B241C]">{quantity}</span>
+            <span className="text-sm font-bold text-[#3B241C] min-w-[1.25rem] text-center">
+              {quantity}
+            </span>
             <button
               type="button"
               onClick={() => setQuantity((q) => q + 1)}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-[#3B241C] hover:bg-[#F5EFE6]"
+              className="w-7 h-7 rounded-lg bg-white text-[#3B241C] font-bold flex items-center justify-center border border-[#D8C3A5]"
             >
-              <Plus className="w-4 h-4" />
+              +
             </button>
           </div>
 
           <button
             type="button"
             onClick={handleConfirm}
-            className="w-full flex-1 py-3.5 px-6 rounded-2xl bg-[#3B241C] hover:bg-[#6F4E37] text-[#FFFCF7] font-semibold shadow-lg transition flex items-center justify-between"
+            className="flex-1 py-3.5 px-5 rounded-2xl bg-[#3B241C] text-[#FFFCF7] font-semibold text-sm flex items-center justify-between hover:bg-[#6F4E37] transition"
           >
-            <span>{existingCartItem ? 'Update Order Item' : 'Add to Order'}</span>
-            <span className="font-bold text-[#D8C3A5]">
-              {formatPHP(unitPrice * quantity)}
-            </span>
+            <span>{existingCartItem ? 'Update Order' : 'Add to Order'}</span>
+            <span>₱{(unitPrice * quantity).toFixed(2)}</span>
           </button>
         </div>
       </div>
