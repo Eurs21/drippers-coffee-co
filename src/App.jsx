@@ -430,18 +430,36 @@ function calculateItemUnitPrice(product, selections) {
   let total = Number(product.price) || 0;
   if (!selections) return total;
 
+  const tempGroup = CUSTOMIZATION_CATALOG.temperature;
+  const selectedTempId = selections.temperature;
+  const selectedTempOpt = tempGroup?.options?.find((o) => o.id === selectedTempId);
+  const selectedTempLabel = selectedTempOpt?.name || selectedTempOpt?.label || selectedTempId || null;
+
+  const hasTempPricing =
+    product.hotPrice != null ||
+    product.icedPrice != null ||
+    product.hot_price != null ||
+    product.iced_price != null;
+
+  if (selectedTempLabel && hasTempPricing) {
+    total = getUnitPrice(product, selectedTempLabel);
+  }
+
   (product.enabledCustomizations || []).forEach((groupId) => {
     const group = CUSTOMIZATION_CATALOG[groupId];
     if (!group) return;
     if (group.type === 'single') {
+      if (groupId === 'temperature' && hasTempPricing && selectedTempOpt) {
+        return;
+      }
       const selectedOptId = selections[groupId];
       const opt = group.options.find((o) => o.id === selectedOptId);
-      if (opt) total += opt.price;
+      if (opt) total += Number(opt.price) || 0;
     } else if (group.type === 'multiple') {
       const selectedIds = Array.isArray(selections[groupId]) ? selections[groupId] : [];
       selectedIds.forEach((optId) => {
         const opt = group.options.find((o) => o.id === optId);
-        if (opt) total += opt.price;
+        if (opt) total += Number(opt.price) || 0;
       });
     }
   });
@@ -681,8 +699,7 @@ function CustomizationModal({ product, existingCartItem, onClose, onSave }) {
                        <span
   className={`text-xs font-semibold ${
     isSelected ? 'text-[#D8C3A5]' : 'text-[#6F4E37]'
-  }`}
->
+  }`}>
   {(() => {
     const prodObj =
       typeof product !== 'undefined' && product
