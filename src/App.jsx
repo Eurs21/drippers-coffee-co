@@ -3000,6 +3000,49 @@ export default function App() {
     </div>
   );
 
+  const [globalAddOns, setGlobalAddOns] = useState(DEFAULT_GLOBAL_ADDONS);
+const [savingAddons, setSavingAddons] = useState(false);
+const [newAddonName, setNewAddonName] = useState('');
+const [newAddonPrice, setNewAddonPrice] = useState('');
+
+const handleSaveGlobalAddOns = async (nextList = globalAddOns) => {
+  setSavingAddons(true);
+  try {
+    setGlobalAddOns(nextList);
+    if (supabase) {
+      await supabase.from('menu_addons').delete().neq('id', '');
+      if (nextList.length > 0) {
+        const rows = nextList.map((item, index) => ({
+          id: item.id,
+          name: item.name,
+          price: Number(item.price) || 0,
+          sort_order: index + 1,
+        }));
+        await supabase.from('menu_addons').insert(rows);
+      }
+    }
+  } catch (err) {
+    console.warn('Save global add-ons error:', err);
+  } finally {
+    setSavingAddons(false);
+  }
+};
+
+const handleAddNewAddon = () => {
+  const cleanName = newAddonName.trim();
+  if (!cleanName) return;
+  const newItem = {
+    id: `${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
+    name: cleanName,
+    price: Number(newAddonPrice) || 0,
+    sort_order: globalAddOns.length + 1,
+  };
+  const updated = [...globalAddOns, newItem];
+  setNewAddonName('');
+  setNewAddonPrice('');
+  handleSaveGlobalAddOns(updated);
+};
+
   // ============================================================================
   // 7. ADMIN DASHBOARD & AUTHENTICATION GATE
   // ============================================================================
