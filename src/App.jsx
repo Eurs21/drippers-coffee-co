@@ -3592,6 +3592,95 @@ export default function App() {
                 </div>
               ))}
             </div>
+            <div className="mt-8 p-5 rounded-2xl bg-[#F5EFE6] border border-[#D8C3A5] space-y-4">
+  <div className="flex items-center justify-between gap-2">
+    <div>
+      <h3 className="font-bold text-[#3B241C] text-base">Manage Global Add-Ons</h3>
+      <p className="text-xs text-[#6F4E37]">
+        Awtomatikong nag-a-update sa lahat ng drinks na naka-enable ang Extra Add-ons.
+      </p>
+    </div>
+    <button
+      type="button"
+      onClick={() => handleSaveGlobalAddOns(globalAddOns)}
+      disabled={savingAddons}
+      className="px-4 py-2 rounded-xl bg-[#3B241C] text-[#FFFCF7] text-xs font-semibold hover:bg-[#6F4E37] disabled:opacity-50"
+    >
+      {savingAddons ? 'Saving...' : 'Save Add-Ons'}
+    </button>
+  </div>
+
+  <div className="flex flex-col sm:flex-row gap-2">
+    <input
+      type="text"
+      value={newAddonName}
+      onChange={(e) => setNewAddonName(e.target.value)}
+      placeholder="Bagong add-on name (e.g. Caramel Sauce)"
+      className="flex-1 px-3 py-2 rounded-xl bg-white border border-[#D8C3A5] text-sm text-[#3B241C]"
+    />
+    <input
+      type="number"
+      min="0"
+      value={newAddonPrice}
+      onChange={(e) => setNewAddonPrice(e.target.value)}
+      placeholder="Price (₱)"
+      className="w-full sm:w-28 px-3 py-2 rounded-xl bg-white border border-[#D8C3A5] text-sm text-[#3B241C]"
+    />
+    <button
+      type="button"
+      onClick={handleAddNewAddon}
+      className="px-4 py-2 rounded-xl bg-[#6F4E37] text-white text-xs font-semibold hover:bg-[#3B241C]"
+    >
+      + Add
+    </button>
+  </div>
+
+  <div className="space-y-2">
+    {globalAddOns.map((addon, idx) => (
+      <div
+        key={addon.id}
+        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white p-2.5 rounded-xl border border-[#D8C3A5]/80"
+      >
+        <input
+          type="text"
+          value={addon.name}
+          onChange={(e) => {
+            const val = e.target.value;
+            setGlobalAddOns((prev) =>
+              prev.map((item, i) => (i === idx ? { ...item, name: val } : item))
+            );
+          }}
+          className="flex-1 px-2.5 py-1.5 rounded-lg border border-[#D8C3A5] text-sm text-[#3B241C]"
+        />
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs font-semibold text-[#6F4E37]">₱</span>
+          <input
+            type="number"
+            min="0"
+            value={addon.price}
+            onChange={(e) => {
+              const num = Number(e.target.value) || 0;
+              setGlobalAddOns((prev) =>
+                prev.map((item, i) => (i === idx ? { ...item, price: num } : item))
+              );
+            }}
+            className="w-24 px-2.5 py-1.5 rounded-lg border border-[#D8C3A5] text-sm text-[#3B241C]"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            const filtered = globalAddOns.filter((_, i) => i !== idx);
+            handleSaveGlobalAddOns(filtered);
+          }}
+          className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100"
+        >
+          Delete
+        </button>
+      </div>
+    ))}
+  </div>
+</div>
           </div>
         )}
 
