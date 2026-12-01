@@ -88,6 +88,18 @@ const CUSTOMIZATION_CATALOG = {
   },
 };
 
+const DEFAULT_GLOBAL_ADDONS = [
+  { id: 'plant-based-cream', name: 'Plant Based Cream', price: 29, sort_order: 1 },
+  { id: 'flavoured-syrup', name: 'Flavoured Syrup', price: 19, sort_order: 2 },
+  { id: 'sweetened-milk', name: 'Sweetened Milk', price: 19, sort_order: 3 },
+  { id: 'shot', name: 'Shot', price: 39, sort_order: 4 },
+  { id: 'iced-cups', name: 'Iced Cups', price: 15, sort_order: 5 },
+  { id: 'caramel-sauce', name: 'Caramel Sauce', price: 29, sort_order: 6 },
+  { id: 'mocha-sauce', name: 'Mocha Sauce', price: 29, sort_order: 7 },
+  { id: 'white-chocolate-sauce', name: 'White Chocolate Sauce', price: 29, sort_order: 8 },
+  { id: 'strawberry-sauce', name: 'Strawberry Sauce', price: 39, sort_order: 9 },
+];
+
 const FALLBACK_COFFEE_IMG =
   'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80';
 
