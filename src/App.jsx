@@ -863,9 +863,39 @@ export default function App() {
     }
   });
 
+  const [globalAddOns, setGlobalAddOns] = useState(DEFAULT_GLOBAL_ADDONS);
+
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
     return sessionStorage.getItem(STORAGE_KEYS.ADMIN_SESSION) === 'authenticated';
   });
+
+  useEffect(() => {
+  if (!supabase) return;
+
+  const loadGlobalAddOns = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('menu_addons')
+        .select('id, name, price, sort_order')
+        .order('sort_order', { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        setGlobalAddOns(
+          data.map((row) => ({
+            id: row.id,
+            name: row.name,
+            price: Number(row.price) || 0,
+            sort_order: Number(row.sort_order) || 0,
+          }))
+        );
+      }
+    } catch (err) {
+      console.warn('Supabase menu_addons fetch skipped:', err);
+    }
+  };
+
+  loadGlobalAddOns();
+}, []);
 
   // Sync to localStorage
   useEffect(() => {
@@ -3000,7 +3030,7 @@ export default function App() {
     </div>
   );
 
-  const [globalAddOns, setGlobalAddOns] = useState(DEFAULT_GLOBAL_ADDONS);
+  
 const [savingAddons, setSavingAddons] = useState(false);
 const [newAddonName, setNewAddonName] = useState('');
 const [newAddonPrice, setNewAddonPrice] = useState('');
