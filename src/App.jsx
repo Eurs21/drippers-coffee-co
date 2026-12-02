@@ -4449,6 +4449,7 @@ const handleAddNewAddon = () => {
         <CustomizationModal
           product={customizingProduct}
           existingCartItem={editingCartItem}
+          globalAddOns={globalAddOns}
           onClose={() => {
             setCustomizingProduct(null);
             setEditingCartItem(null);
