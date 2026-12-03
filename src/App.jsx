@@ -486,13 +486,37 @@ function calculateItemUnitPrice(product, selections, addOnsList = DEFAULT_GLOBAL
   return total;
 }
 
-function buildHumanCustomizations(product, selections) {
+function buildHumanCustomizations(product, selections, globalAddOns = []) {
   const result = {};
   if (!selections) return result;
 
   (product.enabledCustomizations || []).forEach((groupId) => {
     const group = CUSTOMIZATION_CATALOG[groupId];
-    if (!group) return;
+    if (!group && groupId !== 'addons') return;
+
+    if (groupId === 'addons') {
+      const ids = Array.isArray(selections.addons) ? selections.addons : [];
+      const catalogOpts = Array.isArray(group?.options) ? group.options : [];
+      const extraOpts = Array.isArray(globalAddOns) ? globalAddOns : [];
+      const allOpts = [...catalogOpts, ...extraOpts];
+
+      result.addons = ids
+        .map((id) => {
+          if (id && typeof id === 'object') {
+            const name = id.name || id.label || '';
+            const price = Number(id.price) || 0;
+            return name ? (price > 0 ? `${name} (+₱${price})` : name) : '';
+          }
+          const found = allOpts.find((o) => String(o.id) === String(id));
+          if (!found) return typeof id === 'string' && isNaN(Number(id)) ? id : '';
+          const name = found.name || found.label || '';
+          const price = Number(found.price) || 0;
+          return name ? (price > 0 ? `${name} (+₱${price})` : name) : '';
+        })
+        .filter(Boolean);
+      return;
+    }
+
     if (group.type === 'single') {
       const opt = group.options.find((o) => o.id === selections[groupId]);
       if (opt) {
