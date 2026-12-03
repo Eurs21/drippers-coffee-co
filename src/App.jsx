@@ -965,9 +965,11 @@ export default function App() {
             bestseller: Boolean(m.is_bestseller ?? m.bestseller),
             featured: Boolean(m.featured),
             isSample: Boolean(m.is_sample),
-            enabledCustomizations: Array.isArray(m.enabled_customizations)
-              ? m.enabled_customizations
-              : ['temperature', 'size', 'sugar', 'milk', 'addons'],
+            enabledCustomizations: Array.isArray(m.enabledCustomizations)
+          ? m.enabledCustomizations
+          : Array.isArray(m.enabled_customizations)
+          ? m.enabled_customizations
+          : ['temperature', 'size', 'sugar', 'milk', 'addons'],
           }));
           setProducts(mappedMenu);
         }
