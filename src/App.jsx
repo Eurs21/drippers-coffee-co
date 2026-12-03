@@ -1433,26 +1433,31 @@ export default function App() {
       productData.id
     );
 
-  const payload = {
-    ...(isValidUuid ? { id: productData.id } : {}),
-    name: productData.name,
-    category: productData.category,
-    description: productData.description || '',
-    base_price: Number(productData.price) || 0,
-    hot_price:
-      productData.hotPrice !== '' && productData.hotPrice != null
-        ? Number(productData.hotPrice)
-        : null,
-    iced_price:
-      productData.icedPrice !== '' && productData.icedPrice != null
-        ? Number(productData.icedPrice)
-        : null,
-    image_url: productData.image || '',
-    is_available: Boolean(productData.available),
-    is_bestseller: Boolean(productData.bestseller),
-    customizations: productData.customizations || {},
-    updated_at: new Date().toISOString(),
-  };
+  const normalizedEnabledCustomizations = Array.isArray(productData.enabledCustomizations)
+  ? productData.enabledCustomizations
+  : [];
+
+const payload = {
+  ...(isValidUuid ? { id: productData.id } : {}),
+  name: productData.name,
+  category: productData.category,
+  description: productData.description || '',
+  base_price: Number(productData.price) || 0,
+  hot_price:
+    productData.hotPrice !== '' && productData.hotPrice != null
+      ? Number(productData.hotPrice)
+      : null,
+  iced_price:
+    productData.icedPrice !== '' && productData.icedPrice != null
+      ? Number(productData.icedPrice)
+      : null,
+  image_url: productData.image || '',
+  is_available: Boolean(productData.available),
+  is_bestseller: Boolean(productData.bestseller),
+  customizations: productData.customizations || {},
+  enabledCustomizations: normalizedEnabledCustomizations,
+  updated_at: new Date().toISOString(),
+};
 
   const { data: savedRow, error } = await supabase
     .from('menu_items')
