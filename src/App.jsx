@@ -3455,11 +3455,36 @@ const handleAddNewAddon = () => {
                             {item.quantity}× {item.name} ({formatPHP(item.unitPrice * item.quantity)})
                           </div>
                           <div className="text-[#6F4E37] mt-0.5">
-                            {Object.values(item.customizations || {})
-                              .flat()
-                              .filter(Boolean)
-                              .join(' • ') || 'Standard preparation'}
-                          </div>
+  {(() => {
+    const cust = item.customizations || {};
+    const baseParts = Object.entries(cust)
+      .filter(([key]) => key !== 'addons' && key !== 'addOns')
+      .flatMap(([, val]) => val)
+      .map((v) => (typeof v === 'string' ? v : v?.name || v?.label || ''))
+      .filter(Boolean);
+
+    const rawAddons =
+      cust.addons || cust.addOns || item.addOns || item.addons || [];
+    const addonList = (Array.isArray(rawAddons) ? rawAddons : [rawAddons])
+      .map((a) => (typeof a === 'string' ? a : a?.name || a?.label || ''))
+      .filter(Boolean);
+
+    const summary = baseParts.join(' • ');
+    const addonsText =
+      addonList.length > 0 ? `Add-ons: ${addonList.join(', ')}` : '';
+
+    if (!summary && !addonsText) return 'Standard preparation';
+    return (
+      <>
+        {summary}
+        {summary && addonsText && <br />}
+        {addonsText && (
+          <span className="font-semibold text-[#3B241C]">{addonsText}</span>
+        )}
+      </>
+    );
+  })()}
+</div>
                         </div>
                       ))}
                     </div>
